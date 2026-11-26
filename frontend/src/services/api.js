@@ -52,6 +52,8 @@ export const createPassenger = (data) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   }).then(handleResponse);
+export const deletePassenger = (passengerId) =>
+  fetch(`${API_BASE}/passengers/${passengerId}`, { method: 'DELETE' }).then(handleResponse);
 
 // TICKETS
 export const getTickets = () => fetch(`${API_BASE}/tickets`).then(handleResponse);

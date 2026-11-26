@@ -20,75 +20,151 @@ function Reports() {
   }, []);
 
   if (loading) {
-    return <div className="loading-wrap"><span className="spinner"></span>Loading reports...</div>;
+    return (
+      <div className="loading-wrap">
+        <span className="spinner"></span>
+        Loading analytics & reports...
+      </div>
+    );
   }
+
+  const totalCalculatedRevenue = revenue.reduce((acc, curr) => acc + Number(curr.revenue || 0), 0);
 
   return (
     <div>
-      <h1>Reports</h1>
-      {error && <p className="error">{error}</p>}
+      <div className="page-header">
+        <div>
+          <h1>Analytics & Reports</h1>
+          <p>Database queries aggregating revenue, delay frequency, and station congestion metrics.</p>
+        </div>
+      </div>
 
-      <h2>Revenue per Train</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Train</th>
-            <th>Tickets Sold</th>
-            <th>Revenue</th>
-          </tr>
-        </thead>
-        <tbody>
-          {revenue.map((r) => (
-            <tr key={r.train_number}>
-              <td>{r.train_name} ({r.train_number})</td>
-              <td>{r.tickets_sold}</td>
-              <td>₹{r.revenue}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {error && <div className="error">⚠️ {error}</div>}
 
-      <h2 style={{ marginTop: 32 }}>Trains by Delay Count</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Train</th>
-            <th>Delay Count</th>
-            <th>Total Delay (minutes)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {delayStats.map((d) => (
-            <tr key={d.train_number}>
-              <td>{d.train_name} ({d.train_number})</td>
-              <td>{d.delay_count}</td>
-              <td>{d.total_delay_minutes}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="card-grid" style={{ marginBottom: 28 }}>
+        <div className="card">
+          <div className="card-stat">
+            <div>
+              <p className="card-label">Cumulative Ticket Revenue</p>
+              <p className="card-value">₹{totalCalculatedRevenue.toLocaleString()}</p>
+            </div>
+            <div className="card-stat-icon green">💰</div>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-stat">
+            <div>
+              <p className="card-label">Trains with Logged Delays</p>
+              <p className="card-value">{delayStats.length}</p>
+            </div>
+            <div className="card-stat-icon amber">⚠️</div>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-stat">
+            <div>
+              <p className="card-label">Logged Incidents</p>
+              <p className="card-value">{longestDelays.length}</p>
+            </div>
+            <div className="card-stat-icon purple">📊</div>
+          </div>
+        </div>
+      </div>
 
-      <h2 style={{ marginTop: 32 }}>Longest Delays</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Train</th>
-            <th>Station</th>
-            <th>Minutes</th>
-            <th>Reason</th>
-          </tr>
-        </thead>
-        <tbody>
-          {longestDelays.map((d) => (
-            <tr key={d.delay_id}>
-              <td>{d.train_name} ({d.train_number})</td>
-              <td>{d.station_name}</td>
-              <td>{d.delay_minutes}</td>
-              <td>{d.reason}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div style={{ marginBottom: 36 }}>
+        <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>💰 Revenue per Train</h2>
+        <div className="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Train</th>
+                <th>Tickets Sold (Confirmed)</th>
+                <th style={{ textAlign: 'right' }}>Total Revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              {revenue.map((r) => (
+                <tr key={r.train_number}>
+                  <td>
+                    <strong>{r.train_name}</strong>{' '}
+                    <span style={{ color: 'var(--slate-400)', fontSize: '0.85rem' }}>({r.train_number})</span>
+                  </td>
+                  <td>{r.tickets_sold} tickets</td>
+                  <td style={{ textAlign: 'right' }}>
+                    <strong style={{ color: '#059669', fontSize: '1.05rem' }}>
+                      ₹{Number(r.revenue).toLocaleString()}
+                    </strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 36 }}>
+        <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>⏱️ Train Delay Statistics</h2>
+        <div className="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Train</th>
+                <th>Incidents Count</th>
+                <th style={{ textAlign: 'right' }}>Cumulative Lost Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {delayStats.map((d) => (
+                <tr key={d.train_number}>
+                  <td>
+                    <strong>{d.train_name}</strong>{' '}
+                    <span style={{ color: 'var(--slate-400)', fontSize: '0.85rem' }}>({d.train_number})</span>
+                  </td>
+                  <td>
+                    <span className="badge badge-delayed">{d.delay_count} delays</span>
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    <strong>{d.total_delay_minutes} minutes</strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>⚠️ Longest Delay Records</h2>
+        <div className="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Train</th>
+                <th>Station</th>
+                <th>Duration</th>
+                <th>Recorded Cause</th>
+              </tr>
+            </thead>
+            <tbody>
+              {longestDelays.map((d) => (
+                <tr key={d.delay_id}>
+                  <td>
+                    <strong>{d.train_name}</strong>{' '}
+                    <span style={{ color: 'var(--slate-400)', fontSize: '0.85rem' }}>({d.train_number})</span>
+                  </td>
+                  <td><strong>{d.station_name}</strong></td>
+                  <td>
+                    <span className="badge badge-cancelled" style={{ fontSize: '0.85rem' }}>
+                      +{d.delay_minutes} min
+                    </span>
+                  </td>
+                  <td>{d.reason || 'General maintenance'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }
