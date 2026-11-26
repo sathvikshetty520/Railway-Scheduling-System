@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 import numpy as np
+import os
 
 def draw_er():
     # Setup canvas dimensions with generous margins
@@ -45,7 +46,7 @@ def draw_er():
         poly = patches.Polygon(pts, linewidth=2, edgecolor=c_rel_border,
                                facecolor=c_rel_bg, zorder=5)
         ax.add_patch(poly)
-        ax.text(x, y, name, fontsize=10, fontweight='bold',
+        ax.text(x, y, name, fontsize=9.5, fontweight='bold',
                 ha='center', va='center', color='#7c2d12', zorder=6)
         return (x, y, w, h)
 
@@ -92,7 +93,7 @@ def draw_er():
             ax.text(cx, cy, card_text, fontsize=11, fontweight='bold', color=c_card, zorder=8)
 
     # -------------------------------------------------------------
-    # 1. ENTITIES
+    # 1. ENTITIES (8 Core Entities)
     # -------------------------------------------------------------
     E = {}
     E['ROUTE']     = draw_entity(300, 1070, 150, 52, "ROUTE")
@@ -126,6 +127,13 @@ def draw_er():
               is_total=True, card_text="M", card_pos=(420, 1085))
     draw_conn((R['PASSES_THROUGH'][0] + 75, 1070), (E['STATION'][0] - 80, 1070),
               is_total=False, card_text="N", card_pos=(680, 1085))
+
+    # Descriptive attributes of M:N relationship PASSES_THROUGH
+    draw_conn((R['PASSES_THROUGH'][0] - 25, 1042), (480, 970))
+    draw_attr(480, 970, 145, 38, "sequence_number")
+
+    draw_conn((R['PASSES_THROUGH'][0] + 25, 1042), (630, 970))
+    draw_attr(630, 970, 150, 38, "distance_from_origin")
 
     # STATION - HAS - PLATFORM (1:N)
     draw_conn((E['STATION'][0] + 80, 1075), (R['HAS_PLATFORM'][0] - 55, 1080),
@@ -266,26 +274,22 @@ def draw_er():
     draw_conn((795, 425), (920, 430))
     draw_attr(920, 430, 130, 38, "Ticket_Status")
 
-    # -------------------------------------------------------------
     # PASSENGER ATTRIBUTES (Cleanly positioned with ample margin)
-    # -------------------------------------------------------------
-    # 1. Passenger_ID (Primary Key) -> top-left of Passenger
     draw_conn((250, 296), (170, 380))
     draw_attr(170, 380, 145, 42, "Passenger_ID", is_pk=True)
 
-    # 2. Phone (Multivalued Attribute -> Double Ellipse) -> directly left
+    # MULTIVALUED ATTRIBUTE: Phone (Double Ellipse)
     draw_conn((240, 270), (110, 270))
     draw_attr(110, 270, 115, 42, "Phone", is_multi=True)
 
-    # 3. Email -> bottom-left
+    # Email
     draw_conn((250, 244), (150, 170))
     draw_attr(150, 170, 110, 38, "Email")
 
-    # 4. Composite Attribute: Name -> bottom-center
+    # Composite Attribute: Name -> First_Name, Last_Name
     draw_conn((320, 244), (320, 160))
     draw_attr(320, 160, 110, 38, "Name")
 
-    # Composite components: First_Name and Last_Name
     draw_conn((280, 141), (210, 60))
     draw_attr(210, 60, 125, 40, "First_Name")
 
@@ -333,14 +337,16 @@ def draw_er():
     ax.text(leg_x + 110, leg_y - 235, "Composite Attribute (e.g. Name)", fontsize=9.5, va='center', color='#334155', zorder=10)
 
     # Save
-    import os
-    out_png = os.path.normpath(r"C:\Railway\railway-scheduling-system\docs\dbms_er_diagram_enhanced.png")
-    out_svg = os.path.normpath(r"C:\Railway\railway-scheduling-system\docs\dbms_er_diagram_enhanced.svg")
+    out_png = r"C:\Railway\railway-scheduling-system\docs\dbms_er_diagram_enhanced.png"
+    out_svg = r"C:\Railway\railway-scheduling-system\docs\dbms_er_diagram_enhanced.svg"
+    
     plt.tight_layout()
-    plt.savefig(out_png, dpi=300, bbox_inches='tight')
-    plt.savefig(out_svg, bbox_inches='tight')
+    with open(out_png, 'wb') as f:
+        plt.savefig(f, format='png', dpi=300, bbox_inches='tight')
+    with open(out_svg, 'w', encoding='utf-8') as f:
+        plt.savefig(f, format='svg', bbox_inches='tight')
     plt.close()
-    print("Enhanced ER Diagram re-generated with fully visible passenger attributes!")
+    print("Enhanced ER Diagram saved successfully!")
 
 if __name__ == '__main__':
     draw_er()
