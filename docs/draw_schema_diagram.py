@@ -1,14 +1,13 @@
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
-from matplotlib.patches import FancyArrowPatch
+import os
 
 def draw_schema():
-    # Setup Figure
-    # Dimensions in coordinate units (0 to 1800 width, 0 to 2200 height)
-    fig_w, fig_h = 16, 22
+    # Setup Figure dimensions for 8 tables
+    fig_w, fig_h = 16, 18
     fig, ax = plt.subplots(figsize=(fig_w, fig_h), dpi=300)
     ax.set_xlim(0, 1600)
-    ax.set_ylim(0, 2200)
+    ax.set_ylim(0, 1800)
     ax.axis('off')
     
     # Background
@@ -16,18 +15,16 @@ def draw_schema():
     ax.set_facecolor('white')
 
     # Title
-    ax.text(800, 2140, "Relational Schema Diagram (Relational Model Mapping)", 
+    ax.text(800, 1740, "Relational Schema Diagram (Relational Model Mapping)", 
             fontsize=20, fontweight='bold', ha='center', va='center', fontfamily='sans-serif')
-    ax.text(800, 2105, "Arrow: Foreign Key  ⟶  Referenced Primary Key (Underlined)", 
+    ax.text(800, 1705, "Arrow: Foreign Key  ⟶  Referenced Primary Key (Underlined)", 
             fontsize=13, fontstyle='italic', color='#444444', ha='center', va='center', fontfamily='sans-serif')
 
-    # Tables definition: (name, [attributes], [pk_attributes])
+    # The 8 Core Tables corresponding exactly to the 8 ER Entities:
     tables = [
         ("TRAIN", ["train_number", "train_name", "train_type", "capacity", "status", "created_at"], ["train_number"]),
         ("STATION", ["station_code", "station_name", "city", "state"], ["station_code"]),
         ("ROUTE", ["route_id", "route_name", "total_distance"], ["route_id"]),
-        ("TRAIN_ROUTE", ["train_number", "route_id"], ["train_number", "route_id"]),
-        ("ROUTE_STATION", ["route_id", "station_code", "sequence_number", "distance_from_origin"], ["route_id", "station_code"]),
         ("PLATFORM", ["platform_id", "platform_number", "platform_type", "station_code"], ["platform_id"]),
         ("SCHEDULE", ["schedule_id", "train_number", "station_code", "platform_id", "schedule_date", "arrival_time", "departure_time"], ["schedule_id"]),
         ("PASSENGER", ["passenger_id", "first_name", "last_name", "phone", "email"], ["passenger_id"]),
@@ -35,14 +32,11 @@ def draw_schema():
         ("DELAY", ["delay_id", "train_number", "station_code", "delay_minutes", "reason", "recorded_time"], ["delay_id"]),
     ]
 
-    # Y-positions for each table (top to bottom)
-    # 10 tables from y=1980 down to y=200
+    # Y-positions for each of the 8 tables
     y_coords = {
-        "TRAIN": 1950,
-        "STATION": 1750,
-        "ROUTE": 1560,
-        "TRAIN_ROUTE": 1370,
-        "ROUTE_STATION": 1180,
+        "TRAIN": 1560,
+        "STATION": 1370,
+        "ROUTE": 1180,
         "PLATFORM": 990,
         "SCHEDULE": 800,
         "PASSENGER": 610,
@@ -51,7 +45,7 @@ def draw_schema():
     }
 
     cell_h = 38
-    start_x = 260  # Left margin for table boxes (leaves 0-250 for left arrow gutters)
+    start_x = 260  # Left margin (leaves 0-250 for left arrow gutters)
 
     # Store cell coordinates for FK arrow routing: (table_name, attr_name) -> dict(x, y, w, h, cx, top_y, bot_y)
     cells = {}
@@ -66,11 +60,9 @@ def draw_schema():
         # Draw Attribute Cells
         curr_x = start_x
         for attr in attrs:
-            # Calculate width based on character length
             cw = max(115, len(attr) * 11.5 + 20)
             
             # Draw Cell Box
-            # Light subtle grey fill, crisp black border (exactly like textbook style)
             rect = patches.Rectangle((curr_x, ty - cell_h), cw, cell_h, 
                                      linewidth=1.2, edgecolor='#222222', facecolor='#fbfbfb', zorder=2)
             ax.add_patch(rect)
@@ -78,11 +70,11 @@ def draw_schema():
             # Text inside
             is_pk = attr in pks
             txt_weight = 'bold' if is_pk else 'normal'
-            txt = ax.text(curr_x + cw/2, ty - cell_h/2, attr, fontsize=10, 
-                          fontweight=txt_weight, ha='center', va='center', 
-                          fontfamily='sans-serif', color='#111111', zorder=3)
+            ax.text(curr_x + cw/2, ty - cell_h/2, attr, fontsize=10, 
+                    fontweight=txt_weight, ha='center', va='center', 
+                    fontfamily='sans-serif', color='#111111', zorder=3)
             
-            # If PK, draw underline
+            # Underline for Primary Key
             if is_pk:
                 txt_w_approx = len(attr) * 7.2
                 line_y = ty - cell_h/2 - 7.5
@@ -114,7 +106,6 @@ def draw_schema():
         target_x = c_to['cx']
         target_y = c_to['bot_y'] if enter_dy <= 0 else c_to['top_y']
         
-        # Path: Start -> Drop down by exit_dy -> Go to gutter_x -> Go vertical to target level -> Enter target
         pts_x = [start_x, start_x, gutter_x, gutter_x, target_x, target_x]
         turn_y1 = start_y + exit_dy
         turn_y2 = target_y + (enter_dy if enter_dy != 0 else -14)
@@ -125,46 +116,41 @@ def draw_schema():
         ax.plot(pts_x[:-1], pts_y[:-1], color=color, linewidth=1.5, zorder=5)
         
         # Draw Arrowhead pointing into target_y
-        arrow_dir = (0, 1) if (pts_y[-1] > pts_y[-2]) else (0, -1)
         ax.annotate('', xy=(target_x, target_y), xytext=(target_x, pts_y[-2]),
                     arrowprops=dict(arrowstyle="-|>", color=color, lw=1.5, mutation_scale=12),
                     zorder=6)
 
-    # 1. TRAIN_ROUTE -> TRAIN (train_number)
-    draw_orthogonal_arrow("TRAIN_ROUTE", "train_number", "TRAIN", "train_number", gutter_x=120, exit_dy=-10, enter_dy=-12, color='#0284c7')
+    # 1. PLATFORM -> STATION (station_code)
+    draw_orthogonal_arrow("PLATFORM", "station_code", "STATION", "station_code", 
+                          gutter_x=180, exit_dy=-10, enter_dy=-8, color='#0f766e')
 
-    # 2. TRAIN_ROUTE -> ROUTE (route_id)
-    draw_orthogonal_arrow("TRAIN_ROUTE", "route_id", "ROUTE", "route_id", gutter_x=220, exit_dy=-12, enter_dy=-12, color='#2563eb')
+    # 2. SCHEDULE -> TRAIN (train_number)
+    draw_orthogonal_arrow("SCHEDULE", "train_number", "TRAIN", "train_number", 
+                          gutter_x=80, exit_dy=-12, enter_dy=-8, color='#0369a1')
 
-    # 3. ROUTE_STATION -> ROUTE (route_id)
-    draw_orthogonal_arrow("ROUTE_STATION", "route_id", "ROUTE", "route_id", gutter_x=200, exit_dy=-10, enter_dy=-10, color='#1d4ed8')
+    # 3. SCHEDULE -> STATION (station_code)
+    draw_orthogonal_arrow("SCHEDULE", "station_code", "STATION", "station_code", 
+                          gutter_x=140, exit_dy=-14, enter_dy=-14, color='#047857')
 
-    # 4. ROUTE_STATION -> STATION (station_code)
-    draw_orthogonal_arrow("ROUTE_STATION", "station_code", "STATION", "station_code", gutter_x=160, exit_dy=-14, enter_dy=-12, color='#0d9488')
+    # 4. SCHEDULE -> PLATFORM (platform_id)
+    draw_orthogonal_arrow("SCHEDULE", "platform_id", "PLATFORM", "platform_id", 
+                          gutter_x=220, exit_dy=-10, enter_dy=-12, color='#6366f1')
 
-    # 5. PLATFORM -> STATION (station_code)
-    draw_orthogonal_arrow("PLATFORM", "station_code", "STATION", "station_code", gutter_x=180, exit_dy=-10, enter_dy=-8, color='#0f766e')
+    # 5. TICKET -> PASSENGER (passenger_id)
+    draw_orthogonal_arrow("TICKET", "passenger_id", "PASSENGER", "passenger_id", 
+                          gutter_x=200, exit_dy=-12, enter_dy=-12, color='#7c3aed')
 
-    # 6. SCHEDULE -> TRAIN (train_number)
-    draw_orthogonal_arrow("SCHEDULE", "train_number", "TRAIN", "train_number", gutter_x=80, exit_dy=-12, enter_dy=-8, color='#0369a1')
+    # 6. TICKET -> TRAIN (train_number)
+    draw_orthogonal_arrow("TICKET", "train_number", "TRAIN", "train_number", 
+                          gutter_x=60, exit_dy=-16, enter_dy=-14, color='#0ea5e9')
 
-    # 7. SCHEDULE -> STATION (station_code)
-    draw_orthogonal_arrow("SCHEDULE", "station_code", "STATION", "station_code", gutter_x=140, exit_dy=-14, enter_dy=-14, color='#047857')
+    # 7. DELAY -> TRAIN (train_number)
+    draw_orthogonal_arrow("DELAY", "train_number", "TRAIN", "train_number", 
+                          gutter_x=40, exit_dy=-12, enter_dy=-16, color='#38bdf8')
 
-    # 8. SCHEDULE -> PLATFORM (platform_id)
-    draw_orthogonal_arrow("SCHEDULE", "platform_id", "PLATFORM", "platform_id", gutter_x=230, exit_dy=-10, enter_dy=-12, color='#6366f1')
-
-    # 9. TICKET -> PASSENGER (passenger_id)
-    draw_orthogonal_arrow("TICKET", "passenger_id", "PASSENGER", "passenger_id", gutter_x=210, exit_dy=-12, enter_dy=-12, color='#7c3aed')
-
-    # 10. TICKET -> TRAIN (train_number)
-    draw_orthogonal_arrow("TICKET", "train_number", "TRAIN", "train_number", gutter_x=60, exit_dy=-16, enter_dy=-14, color='#0ea5e9')
-
-    # 11. DELAY -> TRAIN (train_number)
-    draw_orthogonal_arrow("DELAY", "train_number", "TRAIN", "train_number", gutter_x=40, exit_dy=-12, enter_dy=-16, color='#38bdf8')
-
-    # 12. DELAY -> STATION (station_code)
-    draw_orthogonal_arrow("DELAY", "station_code", "STATION", "station_code", gutter_x=100, exit_dy=-14, enter_dy=-16, color='#10b981')
+    # 8. DELAY -> STATION (station_code)
+    draw_orthogonal_arrow("DELAY", "station_code", "STATION", "station_code", 
+                          gutter_x=110, exit_dy=-14, enter_dy=-16, color='#10b981')
 
     # Footer note
     ax.text(start_x, 100, 
@@ -173,14 +159,16 @@ def draw_schema():
             fontsize=11, fontstyle='italic', color='#555555', ha='left', va='top', fontfamily='sans-serif')
 
     # Output paths
-    png_path = "c:/Railway/railway-scheduling-system/docs/relational_schema_diagram.png"
-    svg_path = "c:/Railway/railway-scheduling-system/docs/relational_schema_diagram.svg"
+    out_png = r"C:\Railway\railway-scheduling-system\docs\relational_schema_diagram.png"
+    out_svg = r"C:\Railway\railway-scheduling-system\docs\relational_schema_diagram.svg"
     
     plt.tight_layout()
-    plt.savefig(png_path, dpi=300, bbox_inches='tight')
-    plt.savefig(svg_path, bbox_inches='tight')
+    with open(out_png, 'wb') as f:
+        plt.savefig(f, format='png', dpi=300, bbox_inches='tight')
+    with open(out_svg, 'w', encoding='utf-8') as f:
+        plt.savefig(f, format='svg', bbox_inches='tight')
     plt.close()
-    print(f"Diagram successfully generated at:\n{png_path}\n{svg_path}")
+    print(f"8-Table Diagram successfully generated at:\n{out_png}\n{out_svg}")
 
 if __name__ == '__main__':
     draw_schema()
